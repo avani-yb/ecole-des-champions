@@ -1,0 +1,1 @@
+Ce depot sert de repertoire d'entrainement. Tous les fichiers qui s'y trouvent sont donc des codes d'exercices ou des ressources qui servent pour un exercice

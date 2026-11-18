@@ -1,0 +1,2 @@
+SELECT vile,COUNT(*) FROM transactions t INNER JOIN (comptes c INNER JOIN clients cl ON c.id_client=cl.id) ON t.compte_id=c.id GROUP BY ville;
+Les deux autres requettes je ne connais pas

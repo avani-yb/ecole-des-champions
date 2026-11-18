@@ -1,45 +1,34 @@
 import json
+import csv
 
-with open("transactions.csv","r") as file:
-    lecteur = file.readlines()
-    lignes_valides,lignes_invalides = [],[]
-    transactions = {}
-    suspects = []
-    for l in lecteur:
-        l = l.strip().split(";")
-        if len(l) < 6:
-            continue
-        if l[4].isdigit():
-            lignes_valides.append(l)
-            if int(l[4]) > 500000 :
-                suspects.append({
-                    "id": l[0],
-                    "date": l[1],
-                    "expediteur": l[2],
-                    "destinataire": l[3],
-                    "montant": l[4],
-                    "type": l[5]
-                })
-            if l[2] not in transactions :
-                transactions [l[2]] = {"recu":0,"envoye":0}
-            if l[3] not in transactions:
-                transactions [l[3]] = {"recu":0,"envoye":0}
-            if l[2] and l[5] == "transfert" :
-                transactions [l[2]]["envoye"] += int(l[4])
-            if l[3] and l[5] == "transfert" :
-                print(l[5],l[5][:-1])
-                transactions [l[3]]["recu"] += int(l[4])
-        else:
-            lignes_invalides.append(l)
-            print(f"Cette ligne n'est pas valide {l}")
-    rapport_final = {
-        "statistiques_transactions": transactions,
-        "transactions_suspectes": suspects
-    }
-    
+def lire():
+    with open("transactions.csv",mode="r", encoding="utf-8-sig") as file:
+        return list(csv.DictReader(file,delimiter=";"))
 
-    with open("rapport.json", "w", encoding="utf-8") as f:
-        json.dump(rapport_final, f, ensure_ascii=False, indent=4)
+def analyser(dictionnaire):
+    flux,suspect = {},{}
+    for element in dictionnaire :
+        if element["montant"].isdigit():
+            if int(element["montant"]) > 500000:
+                suspect [element["id"]] = {"expediteur":element["expediteur"],"destinataire":element["destinataire"],"type":element["type"],"montant":element["montant"]}
+            if bool(element["expediteur"]):
+                if element["expediteur"] not in flux.keys():
+                    flux[element["expediteur"]] = {"recu":0,"envoye":0,"flux":0}
+                flux[element["expediteur"]]["envoye"] += int(element["montant"])
+            if bool(element["destinataire"]):
+                if element["destinataire"] not in flux.keys():
+                    flux[element["destinataire"]] = {"recu":0,"envoye":0,"flux":0}
+                flux[element["destinataire"]]["recu"] += int(element["montant"])
+    for f in flux.keys():
+        flux[f]["flux"] = flux[f]["recu"]-flux[f]["envoye"]
+    return {"Transactions Suspectes": suspect, "Flux":flux}
 
+def ecrireRapport():
+    transactions = lire()
+    resultats = analyser(transactions)
+    with open("rapport.json","w",encoding="utf-8") as f:
+        json.dump(resultats,f,ensure_ascii=False,indent=4)
+    print(f"Le rapport est prest dans le fichier")
 
-        
+if __name__=="__main__":
+    ecrireRapport()
